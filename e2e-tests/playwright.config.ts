@@ -5,9 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests",
-  reporter: process.env.CI
-    ? [["github"], ["html", { outputFolder: "./test-results" }]]
-    : [["list"]],
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -35,16 +33,21 @@ export default defineConfig({
   ],
 
   /**
-   * `webServer` field tells Playwright how to run the app (webServer) it tests.
-   * It seems however that there is a bug in Playwright that keeps the web server open after running tests locally https://github.com/microsoft/playwright/issues/11907,
-   * causing errors when trying to run `wasp start` afterwards. To avoid this, we let Playwright run web server only in CI (where this is not a problem because after tests we don't do anything else).
-   * For local development, where this does pose a nuisance, we start the app / web server manually with `wasp db start` and `wasp start` and then start tests with `npm run local:e2e:start`.
+   * Starts the Wasp app before the tests and stops it after them.
+   * `wasp db migrate-dev` and `wasp dev` also start the development database, if the app needs one.
+   * Outside of CI, the tests use the app you already started with `wasp dev`, if there is one.
    */
   webServer: {
-    command: "npm run ci:e2e:start",
-    // Wait for the backend to start
-    url: "http://localhost:3001",
+    command: "wasp db migrate-dev && wasp dev",
+    // The Wasp project's root directory.
+    cwd: "..",
+    // Wait for the server to start.
+    url: "http://localhost:3001/up",
     reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
+    timeout: 180 * 1000,
+    // Shows Wasp's output, so you can see why the app didn't start.
+    stdout: "pipe",
+    // Lets Wasp stop the development database. Playwright's default (SIGKILL) leaves it running.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10 * 1000 },
   },
 });

@@ -10,7 +10,7 @@ on:
 
 env:
   WASP_TELEMETRY_DISABLE: 1
-  WASP_VERSION: 0.15.2
+  WASP_VERSION: 0.27.0
 
 jobs:
   test:
@@ -18,68 +18,38 @@ jobs:
 
     steps:
       - name: Checkout the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        id: setup-node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
-
-      - name: Docker setup
-        uses: docker/setup-buildx-action@v3
+          node-version: "26.13.1"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e-tests/package-lock.json
 
       - name: Install Wasp
-        run: |
-          curl -sSL https://get.wasp-lang.dev/installer.sh | sh -s -- -v ${{ env.WASP_VERSION }}
+        run: npm i -g @wasp/cli@${{ env.WASP_VERSION }}
 
-      - name: Cache global node modules
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('e2e-tests/package-lock.json') }}-wasp${{ env.WASP_VERSION }}-node${{ steps.setup-node.outputs.node-version }}
-          restore-keys: |
-            node-modules-${{ runner.os }}-
+      - name: Install the app's dependencies
+        run: wasp install
 
-      # In order for the app to run in the dev mode we need to set the required env vars even if
-      # they aren't actually used by the app. This step sets mock env vars in order to pass the
-      # validation steps so the app can run in the CI environment. For env vars that are actually
-      # used in tests and therefore need real values, we set them in the GitHub secrets settings and
-      # access them in a step below.
-      - name: Set required wasp app env vars to mock values
-        run: |
-          cp .env.server.example .env.server && cp .env.client.example .env.client
+      - name: "[e2e-tests] Install dependencies"
+        working-directory: e2e-tests
+        run: npm ci
 
-      - name: "[e2e-tests] Install Node.js dependencies for Playwright tests"
-        if: steps.cache-e2e-tests.outputs.cache-hit != 'true'
-        run: |
-          cd e2e-tests
-          npm ci
+      - name: "[e2e-tests] Install Playwright browsers"
+        working-directory: e2e-tests
+        run: npx playwright install --with-deps chromium
 
-      - name: "[e2e-tests] Store Playwright's Version"
-        run: |
-          cd e2e-tests
-          PLAYWRIGHT_VERSION=$(npm ls @playwright/test | grep @playwright | sed 's/.*@//')
-          echo "Playwright's Version: $PLAYWRIGHT_VERSION"
-          echo "PLAYWRIGHT_VERSION=$PLAYWRIGHT_VERSION" >> $GITHUB_ENV
-
-      - name: "[e2e-tests] Cache Playwright Browsers for Playwright's Version"
-        id: cache-playwright-browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}
-
-      - name: "[e2e-tests] Set up Playwright"
-        if: steps.cache-playwright-browsers.outputs.cache-hit != 'true'
-        run: |
-          cd e2e-tests
-          npx playwright install --with-deps
-
+      # Playwright starts the app (and its database) with `wasp db migrate-dev && wasp dev`,
+      # as set up in `e2e-tests/playwright.config.ts`.
       - name: "[e2e-tests] Run Playwright tests"
+        working-directory: e2e-tests
         env:
-          # The e2e tests are testing parts of the app that need certain env vars, so we need to access them here.
-          # These secretes can be set in your GitHub repo settings, e.g. https://github.com/<account>/<repo>/settings/secrets/actions
+          # Set the env vars your app needs here, since `.env.server` and `.env.client` aren't committed.
+          # Keep the secret ones in your GitHub repo settings, e.g. https://github.com/<account>/<repo>/settings/secrets/actions
 
           # Server-side env vars
           # OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -87,18 +57,14 @@ jobs:
           # Client-side env vars
           # REACT_APP_GOOGLE_ANALYTICS_ID: G-H3LSJCK95H
 
-          # Test specific env vars
+          # Lets the tests sign up with email auth without clicking the verification link.
           SKIP_EMAIL_VERIFICATION_IN_DEV: true
-        run: |
-          cd e2e-tests
-          npm run e2e:playwright
+        run: npx playwright test
 
-      # UNCOMMENT this if you want to upload the test results so you can download them from the GitHub Actions UI
-      # - name: "[e2e-tests] Upload Playwright test results"
-      # - uses: actions/upload-artifact@v4
-      #   if: ${{ !cancelled() }}
-      #   with:
-      #     include-hidden-files: true
-      #     name: playwright-report
-      #     path: ./e2e-tests/test-results
-      #     retention-days: 30
+      - name: "[e2e-tests] Upload Playwright report"
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: e2e-tests/playwright-report/
+          retention-days: 30
