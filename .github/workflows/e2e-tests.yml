@@ -1,6 +1,13 @@
 name: e2e tests
 
 on:
+  workflow_dispatch:
+    inputs:
+      wasp-version:
+        description: "Published Wasp version (e.g. 0.27.0) or main"
+        type: string
+        required: false
+        default: "main"
   push:
     branches:
       - main
@@ -10,7 +17,8 @@ on:
 
 env:
   WASP_TELEMETRY_DISABLE: 1
-  WASP_VERSION: 0.27.0
+  # If you're copying this workflow to your own project, set this to your app's Wasp version, e.g. 0.27.0:
+  WASP_VERSION: ${{ inputs.wasp-version || 'main' }}
 
 jobs:
   test:
@@ -29,8 +37,15 @@ jobs:
             package-lock.json
             e2e-tests/package-lock.json
 
-      - name: Install Wasp
-        run: npm i -g @wasp/cli@${{ env.WASP_VERSION }}
+      - name: Install Wasp ${{ env.WASP_VERSION }}
+        if: env.WASP_VERSION != 'main'
+        run: npm i -g "@wasp/cli@${WASP_VERSION}"
+
+      # If you're copying this workflow to your own project, you can remove this step:
+      - name: Install latest development Wasp
+        if: env.WASP_VERSION == 'main'
+        # Installs the latest published build of the CLI from Wasp's `main` branch.
+        run: npm i -g https://pkg.pr.new/@wasp/cli@main
 
       - name: Install the app's dependencies
         run: wasp install
