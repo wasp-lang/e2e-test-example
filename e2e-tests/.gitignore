@@ -1,5 +1,5 @@
-/reports/
-/test-results/
-/.cache/
 /node_modules/
-prisma/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

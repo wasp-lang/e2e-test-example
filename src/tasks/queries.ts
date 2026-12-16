@@ -1,5 +1,5 @@
 import { type Task } from "wasp/entities";
-import { HttpError } from "wasp/server";
+import { HttpError } from "wasp/errors";
 import { type GetTasks } from "wasp/server/operations";
 
 //Using TypeScript's new 'satisfies' keyword, it will infer the types of the arguments and return value

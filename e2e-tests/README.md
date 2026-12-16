@@ -1,54 +1,35 @@
-# e2e Tests with Playwright
+# e2e tests with Playwright
 
-These are e2e tests that are written using [Playwright](https://playwright.dev/) for this Wasp app.
+[Playwright](https://playwright.dev/) e2e tests for this Wasp app.
 
-## Running the tests
+## Running the tests locally
 
-### Locally
-
-First, install the test dependencies:
+Install the test dependencies and Playwright's browser:
 
 ```shell
-cd e2e-tests && npm install
+cd e2e-tests
+npm install
+npx playwright install chromium
 ```
 
-Then, in the same dir, install Playwright browser binaries:
+Then run the tests:
 
 ```shell
-npx playwright install
+npm test
 ```
 
-Start your Wasp DB and leave it running:
+Playwright starts the app with `wasp db migrate-dev && wasp dev` and stops it after the tests. If the app is already running with `wasp dev`, the tests use it instead.
 
-```shell
-cd ../ && wasp db start
-```
+To run the tests in Playwright's UI mode, use `npm run test:ui`.
 
-Open another terminal and start the Wasp app with the environment variable set to skip email verification in development mode:
+## Running the tests in CI
 
-```shell
-SKIP_EMAIL_VERIFICATION_IN_DEV=true wasp start
-```
+[e2e-tests.yml](../.github/workflows/e2e-tests.yml) runs the tests in GitHub Actions on every push to `main` and every pull request against it.
 
-NOTE: When using the email auth method a verification link is sent when the user registers, or logged to the console if you're using the default Dummy provider. You must click this link to complete registration. Setting SKIP_EMAIL_VERIFICATION_IN_DEV to "true" skips this verification step, allowing you to automatically log in. This step must be skipped when running tests, otherwise the tests will hang and fail as the verification link is never clicked!
+To run the tests in your own project:
 
-In another terminal, run the local e2e tests:
+1. Copy this `e2e-tests` directory and the `.github/workflows/e2e-tests.yml` file into your project.
+2. Set `WASP_VERSION` in `e2e-tests.yml` to the Wasp version your app uses.
+3. Add the env vars your app needs to the "Run Playwright tests" step of `e2e-tests.yml`. Keep the secret ones in your repository's Actions secrets.
 
-```shell
-cd e2e-tests && npm run local:e2e:start
-```
-
-This will start the tests in Playwright's UI mode, which will allow you to see and run the tests in an interactive browser environment.
-
-To exit the local e2e tests, go back to the terminal were you started your tests and press `ctrl + c`.
-
-## CI/CD
-
-Update the app name in the `ci:e2e:cleanup-db` script in the `package.json` file to match the name of your app. This script is used to clean up the database after the tests have run.
-
-> [!IMPORTANT]  
-> Please make sure to update the `WASP_VERSION` environment variable in the `e2e-tests.yml` file to match the version of Wasp you are using in your project.
-
-In order for these tests to run correctly on GitHub, you need to provide the environment variables mentioned in the `e2e-tests.yml` file within your GitHub repository's "Actions" secrets so that they can be accessed by the tests.
-
-Upon pushing to the repository's main branch, or creating a PR against the main branch, the tests will run in the CI/CD pipeline.
+If your app uses email auth, set `SKIP_EMAIL_VERIFICATION_IN_DEV=true` so the tests can log in without clicking the verification link. The workflow already sets it. When you run the tests locally, put it in your `.env.server`.

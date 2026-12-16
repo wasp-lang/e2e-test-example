@@ -1,15 +1,15 @@
 # e2e tests example in Wasp
 
-## Running it locally
+A [Wasp](https://wasp.sh) todo app with [Playwright](https://playwright.dev/) e2e tests that run in GitHub Actions.
 
-1. Make sure you have the latest version of [Wasp](https://wasp-lang.dev) installed by running `curl -sSL https://get.wasp-lang.dev/installer.sh | sh` in your terminal.
-2. Run `wasp new <project-name> -t todo-ts` to create a new app using this template.  
-3. Run `wasp db migrate-dev`
-4. Run `wasp start`. This will install all dependencies and start the client and server for you :)
-5. Go to `localhost:3000` in your browser (your NodeJS server will be running on port `3001`)
-6. Install the Wasp extension for VSCode to get the best DX
-7. Check out the docs for more info on wasp's [features](https://wasp-lang.dev/docs/language/features) and step-by-step [guides](https://wasp-lang.dev/docs)
+## Running the app
 
-## Running e2e tests
+1. Install Node.js 26.13.1 or newer, and Wasp 0.27 with `npm i -g @wasp/cli@0.27`.
+2. Start Docker. Wasp runs the development database in it.
+3. Run `wasp install`.
+4. Run `wasp db migrate-dev`, then `wasp dev`.
+5. Open `localhost:3000` in your browser.
 
-Check out the [e2e-tests/README.md](./e2e-tests/README.md)
+## Running the e2e tests
+
+See [e2e-tests/README.md](./e2e-tests/README.md).

@@ -1,5 +1,5 @@
 import { type Task } from "wasp/entities";
-import { HttpError } from "wasp/server";
+import { HttpError } from "wasp/errors";
 import { type CreateTask, type UpdateTask, type DeleteTasks } from "wasp/server/operations";
 
 type CreateArgs = Pick<Task, "description">;

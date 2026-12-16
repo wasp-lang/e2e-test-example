@@ -1,4 +1,4 @@
-import React, { FormEventHandler, FormEvent } from "react";
+import type { ChangeEvent, SubmitEvent } from "react";
 import { type Task } from "wasp/entities";
 import { type AuthUser, getUsername } from "wasp/auth";
 import { logout } from "wasp/client/auth";
@@ -48,9 +48,7 @@ export const MainPage = ({ user }: { user: AuthUser }) => {
 };
 
 function Todo({ id, isDone, description }: Task) {
-  const handleIsDoneChange: FormEventHandler<HTMLInputElement> = async (
-    event
-  ) => {
+  const handleIsDoneChange = async (event: ChangeEvent<HTMLInputElement>) => {
     try {
       await updateTask({
         id,
@@ -89,12 +87,11 @@ function TasksList({ tasks }: { tasks: Task[] }) {
 }
 
 function NewTaskForm() {
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     try {
       const description = event.currentTarget.description.value;
-      console.log(description);
       event.currentTarget.reset();
       await createTask({ description });
     } catch (err: any) {
